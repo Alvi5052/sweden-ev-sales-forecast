@@ -1,0 +1,21 @@
+model,error_pct,bias_pct,period,level
+ETS,25.06,5.45,check,Sweden
+ARIMA,25.96,9.89,check,Sweden
+LightGBM,27.28,5.17,check,Sweden
+Same month last year,31.20,-9.51,check,Sweden
+Last year x growth,32.15,23.50,check,Sweden
+ETS,28.42,8.08,check,Counties
+ARIMA,29.61,12.59,check,Counties
+LightGBM,32.31,8.47,check,Counties
+Same month last year,35.47,-9.51,check,Counties
+Last year x growth,40.26,25.47,check,Counties
+ARIMA,14.70,7.20,test,Sweden
+ETS,14.79,3.85,test,Sweden
+Same month last year,15.89,-11.86,test,Sweden
+Last year x growth,17.05,-13.01,test,Sweden
+LightGBM,17.32,-6.00,test,Sweden
+ETS,17.87,3.98,test,Counties
+ARIMA,17.87,7.22,test,Counties
+Same month last year,18.74,-11.86,test,Counties
+LightGBM,19.30,-5.70,test,Counties
+Last year x growth,19.47,-12.15,test,Counties

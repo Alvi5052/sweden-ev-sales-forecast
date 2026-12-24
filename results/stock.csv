@@ -1,0 +1,6 @@
+model,planned_safety_stock,planned_avg_stock,planned_served_pct,needed_buffer_for_98pct,avg_stock_at_98pct
+Same month last year,514.8,404.6,100.0,311.6,210.6
+Last year x growth,493.2,345.6,100.0,312.0,173.7
+ETS,451.5,513.0,100.0,150.0,220.7
+ARIMA,451.2,554.8,100.0,82.0,194.6
+LightGBM,484.5,438.5,100.0,310.3,273.5
