@@ -1,0 +1,22 @@
+region,cars_per_month,growth_pct,jumpiness_pct,group,ets_error_pct
+Stockholm county,4472.9,9.2,19.0,A,17.8
+Västra Götaland county,1719.0,36.4,30.0,A,13.5
+Skåne county,1108.4,29.9,25.3,A,14.7
+Jönköping county,373.4,42.7,36.2,B,26.3
+Östergötland county,336.3,54.2,35.2,B,16.5
+Halland county,324.8,52.2,32.8,B,20.6
+Uppsala county,272.7,43.3,33.3,B,22.9
+Södermanland county,192.7,49.4,37.1,B,23.5
+Västerbotten county,179.3,62.2,35.8,B,19.3
+Västmanland county,174.9,37.0,29.0,B,22.0
+Värmland county,165.7,55.3,36.1,B,21.1
+Dalarna county,158.1,57.2,36.5,B,20.8
+Kalmar county,143.8,31.6,33.4,B,23.9
+Kronoberg county,141.0,47.9,32.2,B,15.2
+Västernorrland county,137.8,34.2,35.0,B,20.8
+Blekinge county,90.5,38.5,30.7,B,18.0
+Gotland county,27.2,34.6,29.8,B,20.2
+Örebro county,245.3,88.5,45.5,C,22.1
+Gävleborg county,167.4,70.8,38.2,C,19.2
+Norrbotten county,117.3,63.5,41.2,C,24.1
+Jämtland county,64.9,73.1,38.5,C,28.9

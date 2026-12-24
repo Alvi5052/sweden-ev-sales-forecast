@@ -7,9 +7,15 @@ from functools import partial
 for _name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(_name, "1")  # one thread per process; backtest() uses several processes
 
-import lightgbm as lgb
 import numpy as np
 import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.linear_model import LinearRegression
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVR
+from sklearn.tree import DecisionTreeRegressor
 from statsmodels.tsa.holtwinters import ExponentialSmoothing
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 
@@ -51,55 +57,73 @@ def arima(history):
     return pd.DataFrame(out).to_numpy()
 
 
-def _features(values, origin, step):
-    """What is known at month `origin` when forecasting `step` months ahead (all regions)."""
-    past_year = values[origin - 11 : origin + 1]
-    level = past_year.mean(axis=0) + 1
+def _features(values, origin, step, month):
+    """What is known at month `origin` when forecasting `step` months ahead (all regions).
+
+    Everything is measured against the region's own 12-month average, so that
+    Stockholm and Gotland can be learned from together.
+    """
+    level = values[origin - 11 : origin + 1].mean(axis=0) + 1
     year_before = values[origin - 23 : origin - 11].mean(axis=0) + 1
-    columns = {f"lag_{k}": np.log((values[origin - k] + 1) / level) for k in range(6)}
-    columns["same_month_last_year"] = np.log((values[origin + step - 12] + 1) / level)
-    columns["last_3_months"] = np.log((values[origin - 2 : origin + 1].mean(axis=0) + 1) / level)
-    columns["yearly_growth"] = np.log(level / year_before)
-    columns["step"] = np.full(values.shape[1], step)
+    columns = {
+        "last_month": np.log((values[origin] + 1) / level),
+        "last_3_months": np.log((values[origin - 2 : origin + 1].mean(axis=0) + 1) / level),
+        "same_month_last_year": np.log((values[origin + step - 12] + 1) / level),
+        "yearly_growth": np.log(level / year_before),
+    }
+    for m in range(2, 13):  # January is the month with all zeros
+        columns[f"month_{m}"] = np.full(values.shape[1], float(m == month))
     return pd.DataFrame(columns), level
 
 
-# Picked with tune.py, using the check period only.
-LIGHTGBM_SETTINGS = {"n_estimators": 300, "num_leaves": 7, "min_child_samples": 80}
-
-
-def lightgbm(history, settings=None):
-    """One gradient-boosted tree model trained on all regions together.
-
-    Trees cannot predict above what they have seen, so the target is the
-    change against the region's own 12-month average, not the raw number.
-    """
+def _learn(estimator, history):
+    """Train one model per step (1, 2, 3 months ahead) on all regions together."""
     values = history.to_numpy(float)
-    first_month = history.index[0].month
     last = len(values) - 1
-
-    def table(origin, step):
-        x, level = _features(values, origin, step)
-        x["month"] = (first_month - 1 + origin + step) % 12 + 1
-        return x, level
-
-    xs, ys = [], []
-    for step in range(1, LEAD_TIME + 1):
-        for origin in range(23, last - step + 1):  # the target month is never after `last`
-            x, level = table(origin, step)
-            xs.append(x)
-            ys.append(np.log((values[origin + step] + 1) / level))
-    model = lgb.LGBMRegressor(
-        **(settings or LIGHTGBM_SETTINGS), learning_rate=0.03,
-        subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
-        random_state=1, n_jobs=1, deterministic=True, force_row_wise=True, verbose=-1,
-    ).fit(pd.concat(xs), np.concatenate(ys))
-
     out = []
     for step in range(1, LEAD_TIME + 1):
-        x, level = table(last, step)
+        def month(origin):
+            return (history.index[0].month - 1 + origin + step) % 12 + 1
+
+        xs, ys = [], []
+        for origin in range(23, last - step + 1):  # the target month is never after `last`
+            x, level = _features(values, origin, step, month(origin))
+            xs.append(x)
+            ys.append(np.log((values[origin + step] + 1) / level))
+        model = make_pipeline(StandardScaler(), estimator)
+        model.fit(pd.concat(xs), np.concatenate(ys))
+        x, level = _features(values, last, step, month(last))
         out.append(np.exp(model.predict(x)) * level - 1)
     return np.array(out)
+
+
+# Picked with tune.py, using the check period only.
+SETTINGS = {
+    "Linear regression": {},
+    "SVM": {"C": 0.01, "epsilon": 0.1},
+    "KNN": {"n_neighbors": 160},
+    "Decision tree": {"max_depth": 3, "min_samples_leaf": 40},
+}
+
+
+def linear_regression(history, **settings):
+    """A weighted sum of the features."""
+    return _learn(LinearRegression(**settings), history)
+
+
+def svm(history, **settings):
+    """Support vector regression: a smooth curve that ignores small misses."""
+    return _learn(SVR(**settings), history)
+
+
+def knn(history, **settings):
+    """Average of the most similar past situations."""
+    return _learn(KNeighborsRegressor(**settings), history)
+
+
+def decision_tree(history, **settings):
+    """A chain of yes/no questions about the features."""
+    return _learn(DecisionTreeRegressor(random_state=1, **settings), history)
 
 
 MODELS = {
@@ -107,7 +131,10 @@ MODELS = {
     "Last year x growth": last_year_with_growth,
     "ETS": ets,
     "ARIMA": arima,
-    "LightGBM": lightgbm,
+    "Linear regression": linear_regression,
+    "SVM": svm,
+    "KNN": knn,
+    "Decision tree": decision_tree,
 }
 
 
@@ -115,7 +142,7 @@ def forecast(name, history):
     """Forecast table for the next 3 months. Negative forecasts become zero."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        values = np.clip(MODELS[name](history), 0, None)
+        values = np.clip(MODELS[name](history, **SETTINGS.get(name, {})), 0, None)
     months = pd.period_range(history.index[-1] + 1, periods=LEAD_TIME, freq="M")
     return pd.DataFrame(values, index=months, columns=history.columns)
 
@@ -163,6 +190,23 @@ def score(results):
         "error_pct": 100 * g["error"] / g["actual"],
         "bias_pct": 100 * g["diff"] / g["actual"],
     }).sort_values("error_pct")
+
+
+# ---------- K-means: which counties behave alike ----------
+
+def county_groups(data, groups=3):
+    """Group counties by size, growth and how jumpy sales are, over the last 24 months."""
+    counties = data.drop(columns="Sweden").iloc[-24:]
+    table = pd.DataFrame({
+        "cars_per_month": counties.iloc[-12:].mean(),
+        "growth_pct": 100 * (counties.iloc[-12:].sum() / counties.iloc[:12].sum() - 1),
+        "jumpiness_pct": 100 * counties.std() / counties.mean(),
+    })
+    x = table.assign(cars_per_month=np.log(table["cars_per_month"]))  # so Stockholm does not dominate
+    labels = KMeans(groups, n_init=20, random_state=1).fit_predict(StandardScaler().fit_transform(x))
+    # Name the groups A, B, C from the largest average size to the smallest.
+    order = table.groupby(labels)["cars_per_month"].mean().sort_values(ascending=False).index
+    return table.assign(group=[chr(65 + list(order).index(g)) for g in labels])
 
 
 # ---------- what the forecast means for import orders ----------

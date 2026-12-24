@@ -51,6 +51,14 @@ def main():
     stock = pd.DataFrame(stock).T.rename_axis("model")
     stock.to_csv(HERE / "results" / "stock.csv", float_format="%.1f")
 
+    groups = fc.county_groups(data)
+    test_rows = results[(results["period"] == "test") & (results["model"] == "ETS")]
+    groups["ets_error_pct"] = [
+        fc.score(test_rows[test_rows["region"] == c])["error_pct"].iloc[0] for c in groups.index
+    ]
+    groups.sort_values(["group", "cars_per_month"], ascending=[True, False]).to_csv(
+        HERE / "results" / "county_groups.csv", float_format="%.1f")
+
     chosen = scores[(scores["period"] == "check") & (scores["level"] == "Sweden")].iloc[0]["model"]
     future = fc.forecast(chosen, data)
     future.round(0).astype(int).rename_axis("month").to_csv(HERE / "results" / "next_3_months.csv")

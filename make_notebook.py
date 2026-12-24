@@ -15,12 +15,16 @@ cells = [
          "data = fc.load('data/electric_car_registrations.csv')\n"
          "print(data.index.min(), 'to', data.index.max(), '|', data.shape[1], 'series')\n"
          "data['Sweden'].groupby(data.index.year).sum().rename('electric cars per year')"),
-    md("## The five models\n\n"
+    md("## The eight models\n\n"
        "1. **Same month last year**: next December = last December.\n"
        "2. **Last year x growth**: the same, multiplied by the past year's growth.\n"
        "3. **ETS**: follows level, trend and season, trusting recent months more.\n"
        "4. **ARIMA**: learns from how this month differs from last month and last year.\n"
-       "5. **LightGBM**: many small decision trees, trained on all regions together.\n\n"
+       "5. **Linear regression**: a weighted sum of clues, such as last month and same month last year.\n"
+       "6. **SVM**: a smooth curve through the same clues that ignores small misses.\n"
+       "7. **KNN**: finds the most similar past situations and takes their average.\n"
+       "8. **Decision tree**: a chain of yes/no questions about the clues.\n\n"
+       "Models 5 to 8 are machine learning. They get the same clues and learn from all regions together.\n\n"
        "Example: what each model says for the next three months."),
     code("pd.DataFrame({m: fc.forecast(m, data)['Sweden'] for m in fc.MODELS}).round(0).astype(int)"),
     md("## Fair test\n\n"
@@ -44,6 +48,13 @@ cells = [
        "An imaginary importer with 5% of the market orders every month and waits 3 months. "
        "`needed_buffer_for_98pct` is, looking back, the extra stock needed to serve 98% of customers on time."),
     code("pd.read_csv('results/stock.csv', index_col='model').round(0)"),
+    md("## Which counties behave alike? (K-means)\n\n"
+       "K-means does not forecast. It groups counties by size, growth and how jumpy sales are. "
+       "Large, steady counties are easier to forecast, so they need less extra stock for their size."),
+    code("groups = pd.read_csv('results/county_groups.csv', index_col='region')\n"
+         "groups.groupby('group').agg(counties=('growth_pct', 'size'), cars_per_month=('cars_per_month', 'mean'),\n"
+         "    growth_pct=('growth_pct', 'mean'), jumpiness_pct=('jumpiness_pct', 'mean'), ets_error_pct=('ets_error_pct', 'mean')).round(1)"),
+    code("groups"),
     md("## Conclusion\n\nSee the README for the reading of these numbers and their limits."),
 ]
 

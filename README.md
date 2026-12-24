@@ -2,27 +2,32 @@
 
 **Question:** if goods take 3 months to arrive, which forecasting method should decide how many to order today?
 
-I compared five methods, from "same as last year" to machine learning (LightGBM), on official monthly registrations of new electric cars for Sweden and its 21 counties, January 2015 to November 2026.
+I compared eight methods on official monthly registrations of new electric cars for Sweden and its 21 counties, January 2015 to November 2026: two simple rules, two classic forecasting methods (ETS, ARIMA) and four machine learning methods (linear regression, SVM, KNN, decision tree).
 
-![Actual and forecast](results/actual_vs_forecast.png)
+![Forecast error per method](results/model_errors.png)
 
 ## Result
 
-**Machine learning did not win.** Two classic methods, ETS and ARIMA, had the lowest error. ETS was chosen, because it was best on the earlier check months.
+**No method was best in both periods.** ETS was best on the check months, so it was the one chosen. On the later test months, SVM had the lowest error.
 
-| Method | Error, whole country | Bias, whole country | Error, counties |
+| Method | Error, check months | Error, test months | Bias, test months |
 |---|---|---|---|
-| ARIMA | 14.7% | +7.2% | 17.9% |
-| **ETS (chosen)** | **14.8%** | **+3.9%** | **17.9%** |
-| Same month last year | 15.9% | -11.9% | 18.7% |
-| Last year x growth | 17.1% | -13.0% | 19.5% |
-| LightGBM | 17.3% | -6.0% | 19.3% |
+| SVM | 31.6% | **13.0%** | -2.5% |
+| ARIMA | 26.0% | 14.7% | +7.2% |
+| **ETS (chosen)** | **25.1%** | 14.8% | +3.9% |
+| Linear regression | 29.8% | 15.2% | +3.7% |
+| KNN | 27.1% | 15.4% | +3.7% |
+| Same month last year | 31.2% | 15.9% | -11.9% |
+| Last year x growth | 32.2% | 17.1% | -13.0% |
+| Decision tree | 31.5% | 19.4% | +3.1% |
 
-*Test months: October 2024 to November 2026. Error is the total miss divided by total actual sales. Positive bias means the forecast was too high.*
+*Whole country. Check months: August 2022 to September 2024. Test months: October 2024 to November 2026. Error is the total miss divided by total actual sales. Positive bias means the forecast was too high.*
 
-- **The gain is small overall and depends on how far ahead you look.** One month ahead, ETS is no better than "same month last year" (14.8% and 14.7%). Three months ahead, which is what the order needs, it is clearly better (13.0% and 17.1%).
-- **It does not win every time.** Over all three months together, ETS beat "same month last year" in only 8 of the 24 test rounds. Its total miss was smaller, but it did not win more often.
-- **Why LightGBM may have lost:** there are only 143 months of data, and the market changed suddenly when Sweden [ended its electric car bonus in November 2022](https://www.electrive.com/2022/11/08/sweden-drops-ev-subsidies-with-immediate-effect/). This is a possible explanation, not something the test proves.
+- **Why I do not simply switch to SVM:** picking the winner after seeing the test months would make the test unfair. SVM was among the weakest in the check months, when Sweden [ended its electric car bonus](https://www.electrive.com/2022/11/08/sweden-drops-ev-subsidies-with-immediate-effect/) and the market jumped. It is the one to watch on new months.
+- **How far ahead matters.** One month ahead, SVM is best (11.6%, ETS 14.8%). Three months ahead, which is what the order needs, ETS is best (13.0%, SVM 14.5%).
+- **The simple rule is hard to beat.** Over all three months together, SVM beat "same month last year" in 14 of the 24 test rounds, and ETS in only 8. Their gain is that their total miss is smaller.
+
+![Actual and forecast](results/actual_vs_forecast.png)
 
 ## What it means for orders and stock
 
@@ -33,26 +38,41 @@ I simulated an imaginary importer with 5% of the market (about 480 cars a month)
 | Last year x growth | 312 cars | 174 cars |
 | ARIMA | 82 cars | 195 cars |
 | Same month last year | 312 cars | 211 cars |
+| SVM | 220 cars | 217 cars |
 | ETS | 150 cars | 221 cars |
-| LightGBM | 310 cars | 274 cars |
+| Decision tree | 156 cars | 237 cars |
+| KNN | 192 cars | 262 cars |
+| Linear regression | 201 cars | 271 cars |
 
-- ETS needs about half the buffer of "same month last year", but ends up with about the same stock, because its forecasts run slightly high. **A lower forecast error did not automatically mean less stock.**
-- If the buffer is set from the 2022 to 2024 errors, every method serves 100% on time but holds far more stock (346 to 555 cars). Those years were unusually hard to forecast, so the buffer should be reviewed often.
+- **A lower forecast error did not automatically mean less stock.** SVM and ETS need a smaller buffer than "same month last year", but end up with about the same stock, because their forecasts are higher to begin with.
+- If the buffer is set from the errors of the check months, every method serves 100% on time but holds far more stock (346 to 598 cars). Those months were unusually hard to forecast, so the buffer should be reviewed often.
 
 The buffer in the table is calculated looking back, so it compares the methods. It is not a buffer you could have known in advance.
+
+## Which counties behave alike
+
+K-means does not forecast. I used it to group the counties by size, growth and how jumpy their sales are.
+
+| Group | Counties | Cars per month, average | Growth, last 12 months | ETS error, test months |
+|---|---|---|---|---|
+| A: large and steadier | 3 | 2,433 | 25% | 15.3% |
+| B: smaller | 14 | 194 | 46% | 20.8% |
+| C: smaller, fast-growing and jumpy | 4 | 149 | 74% | 23.6% |
+
+Stockholm, Västra Götaland and Skåne are easier to forecast. The jumpy counties need more extra stock for their size.
 
 ## How the test works
 
 1. Stand at the end of a past month and hide everything after it.
 2. Forecast the next 3 months with every method.
 3. Move one month forward and repeat, 48 rounds in total.
-4. The first 24 rounds choose the method and the LightGBM settings. The last 24 rounds only measure the result.
+4. The first 24 rounds choose the method and the settings of SVM, KNN and the decision tree. The last 24 rounds only measure the result.
 
 ## Next three months
 
 ETS forecast for Sweden: December 2026 **18,400**, January 2027 **8,800**, February 2027 **10,000**.
 
-Treat December with care. ETS was too high in both December months of the test (by 28% and 23% one month ahead), and the simple methods say 10,300 to 13,000.
+Treat December with care. ETS was too high in both December months of the test (by 28% and 23% one month ahead), SVM says 15,900, and the simple rules say 10,300 to 13,000.
 
 ## Limits
 
@@ -60,7 +80,9 @@ Treat December with care. ETS was too high in both December months of the test (
 - The models see only past registrations, not prices, subsidies, campaigns or new car models.
 - The data is as published today. Any later corrections by the source would not have been known at the time.
 - County forecasts are made separately, so they do not add up exactly to the Sweden forecast.
-- ETS and ARIMA are too close to call one better than the other.
+- 24 test rounds are few. Most of the methods are too close to rank with confidence.
+- The best KNN setting may be partly luck: nearby settings gave clearly higher errors on the check months.
+- A first version also tested LightGBM (17.3% error on the test months). It was replaced by simpler methods.
 
 ## Run it
 
@@ -76,8 +98,8 @@ python -m pytest          # checks, including that no model sees the future
 | File | What it does |
 |---|---|
 | `notebook.ipynb` | The project step by step, with results |
-| `forecasting.py` | The five methods, the test and the stock simulation |
-| `tune.py` | Tries LightGBM settings on the check months only |
+| `forecasting.py` | The eight methods, the test, the county groups and the stock simulation |
+| `tune.py` | Tries SVM, KNN and decision tree settings on the check months only |
 
 ## Data and credits
 

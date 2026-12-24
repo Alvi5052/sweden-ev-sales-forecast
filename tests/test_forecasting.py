@@ -80,3 +80,10 @@ def test_check_and_test_months_do_not_overlap(data):
 
     check, test = run.periods(data)
     assert check[-1] + fc.LEAD_TIME < test[0] + 1
+
+
+def test_county_groups(data):
+    more = pd.concat([data, data[["A", "B"]].rename(columns={"A": "C", "B": "D"}) * 1.1], axis=1)
+    g = fc.county_groups(more, groups=2)
+    assert "Sweden" not in g.index
+    assert g["group"].to_dict() == {"A": "A", "C": "A", "B": "B", "D": "B"}

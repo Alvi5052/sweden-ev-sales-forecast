@@ -42,21 +42,25 @@ def actual_vs_forecast(data, results, name):
 
 
 def model_errors(scores):
-    """Forecast error per model on the test months."""
+    """Forecast error per model for the whole country, in both periods."""
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.6), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.8), sharey=True)
     order = list(fc.MODELS)[::-1]
-    for ax, level in zip(axes, ("Sweden", "Counties")):
-        s = scores.query("period == 'test' and level == @level").set_index("model").loc[order]
-        ax.barh(s.index, s["error_pct"], color=BLUE, height=0.55)
+    national = scores.query("level == 'Sweden'")
+    for ax, period, title, note in (
+        (axes[0], "check", "Check months", "Aug 2022 to Sep 2024, used to choose the method"),
+        (axes[1], "test", "Test months", "Oct 2024 to Nov 2026, used to measure the result"),
+    ):
+        s = national.query("period == @period").set_index("model").loc[order]
+        ax.barh(s.index, s["error_pct"], color=BLUE, height=0.6)
         for i, v in enumerate(s["error_pct"]):
             ax.text(v, i, f" {v:.1f}%", va="center", color=INK, fontsize=9.5)
-        ax.set_xlim(0, s["error_pct"].max() * 1.2)
+        ax.set_xlim(0, national["error_pct"].max() * 1.15)  # same scale in both panels
         ax.set_xticks([])
-        title = "Whole country" if level == "Sweden" else "21 counties"
-        _style(ax, title, "Forecast error on the test months, lower is better")
+        _style(ax, title, note)
         ax.tick_params(axis="y", labelcolor=INK)
+    fig.suptitle("Forecast error, whole country (lower is better)", x=0.01, ha="left", color=MUTED, fontsize=10)
     fig.tight_layout()
     return fig
 

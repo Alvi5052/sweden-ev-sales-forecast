@@ -1,24 +1,27 @@
-"""Try a few LightGBM settings on the check period only (never on the test months).
+"""Try a few settings per machine learning model on the check period only, never the test months.
 
-python tune.py    The best line is copied by hand into LIGHTGBM_SETTINGS.
+python tune.py    The best line per model is copied by hand into SETTINGS in forecasting.py.
 """
 from concurrent.futures import ProcessPoolExecutor
-from itertools import product
 from pathlib import Path
-
-import pandas as pd
 
 import forecasting as fc
 import run
 
 DATA = fc.load(Path(__file__).parent / "data" / "electric_car_registrations.csv")
+GRID = {
+    "SVM": [{"C": c, "epsilon": e} for c in (0.01, 0.03, 0.1, 1.0) for e in (0.1, 0.2)],
+    "KNN": [{"n_neighbors": k} for k in (10, 20, 40, 80, 120, 160)],
+    "Decision tree": [{"max_depth": d, "min_samples_leaf": n} for d in (3, 5, 8) for n in (10, 20, 40)],
+}
 
 
-def error(settings):
+def error(job):
+    name, settings = job
     check, _ = run.periods(DATA)
     miss = total = 0
     for origin in check:
-        f = fc.lightgbm(DATA.loc[:origin], settings)
+        f = fc.MODELS[name](DATA.loc[:origin], **settings)
         actual = DATA["Sweden"].loc[origin + 1 : origin + fc.LEAD_TIME].to_numpy()
         miss += abs(f[:, DATA.columns.get_loc("Sweden")] - actual).sum()
         total += actual.sum()
@@ -26,10 +29,8 @@ def error(settings):
 
 
 if __name__ == "__main__":
-    grid = [
-        {"n_estimators": n, "num_leaves": leaves, "min_child_samples": m}
-        for n, leaves, m in product((100, 300), (7, 15), (30, 80))
-    ]
+    jobs = [(name, settings) for name, options in GRID.items() for settings in options]
     with ProcessPoolExecutor() as pool:
-        table = pd.DataFrame(grid).assign(error_pct=list(pool.map(error, grid)))
-    print(table.sort_values("error_pct").round(1).to_string(index=False))
+        results = sorted(zip(pool.map(error, jobs), jobs), key=lambda r: (r[1][0], r[0]))
+    for pct, (name, settings) in results:
+        print(f"{name:15} {pct:5.1f}%  {settings}")
