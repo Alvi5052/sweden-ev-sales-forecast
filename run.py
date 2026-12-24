@@ -32,7 +32,7 @@ def main():
             r = results[(results["period"] == period) & ((results["region"] == "Sweden") == (level == "Sweden"))]
             tables.append(fc.score(r).reset_index().assign(period=period, level=level))
     scores = pd.concat(tables)
-    scores.to_csv(HERE / "results" / "scores.csv", index=False, float_format="%.2f")
+    scores.to_csv(HERE / "results" / "scores.csv", index=False, float_format="%.4f")
 
     national = results[results["region"] == "Sweden"]
     stock = {}

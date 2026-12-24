@@ -1,33 +1,33 @@
 model,error_pct,bias_pct,period,level
-ETS,25.06,5.45,check,Sweden
-ARIMA,25.96,9.89,check,Sweden
-KNN,27.14,9.56,check,Sweden
-Linear regression,29.79,15.69,check,Sweden
-Same month last year,31.20,-9.51,check,Sweden
-Decision tree,31.45,14.38,check,Sweden
-SVM,31.63,19.86,check,Sweden
-Last year x growth,32.15,23.50,check,Sweden
-ETS,28.42,8.08,check,Counties
-ARIMA,29.61,12.59,check,Counties
-KNN,31.43,9.66,check,Counties
-Linear regression,31.63,15.43,check,Counties
-SVM,35.32,20.17,check,Counties
-Same month last year,35.47,-9.51,check,Counties
-Decision tree,36.04,15.72,check,Counties
-Last year x growth,40.26,25.47,check,Counties
-SVM,13.05,-2.46,test,Sweden
-ARIMA,14.70,7.20,test,Sweden
-ETS,14.79,3.85,test,Sweden
-Linear regression,15.18,3.68,test,Sweden
-KNN,15.36,3.70,test,Sweden
-Same month last year,15.89,-11.86,test,Sweden
-Last year x growth,17.05,-13.01,test,Sweden
-Decision tree,19.43,3.06,test,Sweden
-SVM,14.92,-2.26,test,Counties
-Linear regression,17.48,3.65,test,Counties
-KNN,17.52,3.71,test,Counties
-ETS,17.87,3.98,test,Counties
-ARIMA,17.87,7.22,test,Counties
-Same month last year,18.74,-11.86,test,Counties
-Last year x growth,19.47,-12.15,test,Counties
-Decision tree,21.42,2.44,test,Counties
+ETS,25.0629,5.4460,check,Sweden
+ARIMA,25.9599,9.8929,check,Sweden
+KNN,27.1396,9.5645,check,Sweden
+Linear regression,29.7886,15.6947,check,Sweden
+Same month last year,31.2024,-9.5112,check,Sweden
+Decision tree,31.4548,14.3800,check,Sweden
+SVM,31.6263,19.8563,check,Sweden
+Last year x growth,32.1530,23.5032,check,Sweden
+ETS,28.4197,8.0769,check,Counties
+ARIMA,29.6076,12.5860,check,Counties
+KNN,31.4288,9.6579,check,Counties
+Linear regression,31.6326,15.4287,check,Counties
+SVM,35.3194,20.1747,check,Counties
+Same month last year,35.4745,-9.5112,check,Counties
+Decision tree,36.0404,15.7210,check,Counties
+Last year x growth,40.2577,25.4746,check,Counties
+SVM,13.0453,-2.4612,test,Sweden
+ARIMA,14.7020,7.1966,test,Sweden
+ETS,14.7910,3.8513,test,Sweden
+Linear regression,15.1772,3.6806,test,Sweden
+KNN,15.3574,3.7030,test,Sweden
+Same month last year,15.8900,-11.8633,test,Sweden
+Last year x growth,17.0534,-13.0133,test,Sweden
+Decision tree,19.4339,3.0583,test,Sweden
+SVM,14.9232,-2.2566,test,Counties
+Linear regression,17.4779,3.6511,test,Counties
+KNN,17.5227,3.7103,test,Counties
+ETS,17.8678,3.9753,test,Counties
+ARIMA,17.8713,7.2205,test,Counties
+Same month last year,18.7422,-11.8633,test,Counties
+Last year x growth,19.4718,-12.1485,test,Counties
+Decision tree,21.4160,2.4404,test,Counties
